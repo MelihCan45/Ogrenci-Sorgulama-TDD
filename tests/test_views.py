@@ -38,3 +38,15 @@ def test_s1_shows_prompt_message(client):
 def test_s1_has_no_result_card(client):  
 	html = client.get("/").content.decode("utf-8")
 	assert 'id="student-result"' not in html	
+
+def test_s2_search_shows_ada_deniz(client):
+    response = client.get("/", {"student_no": "20260001"})
+    html = response.content.decode("utf-8")
+
+    assert response.status_code == 200
+    assert "Öğrenci bulundu." in html
+    assert 'id="student-result"' in html
+    assert 'id="result-student-no"' in html
+    assert 'id="result-full-name"' in html
+    assert "Ada Deniz" in html
+    assert "20260001" in html
