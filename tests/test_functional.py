@@ -16,41 +16,63 @@ from selenium.webdriver.common.by import By
 
 @pytest.mark.browser
 class StudentSearchFunctionalTests(unittest.TestCase):
-    def setUp(self):
-        options = webdriver.ChromeOptions()
-        if os.environ.get("HEADLESS", "1") == "1":
-            options.add_argument("--headless=new")
-        options.add_argument("--window-size=1280,900")
-        options.add_argument("--disable-dev-shm-usage")
-        if os.environ.get("CHROME_NO_SANDBOX") == "1":
-            options.add_argument("--no-sandbox")
-        if os.environ.get("CHROME_BINARY"):
-            options.binary_location = os.environ["CHROME_BINARY"]
-        service = (
-            Service(executable_path=os.environ["CHROMEDRIVER"])
-            if os.environ.get("CHROMEDRIVER")
-            else Service()
-        )
-        self.browser = webdriver.Chrome(service=service, options=options)
-        self.browser.set_page_load_timeout(10)
-        self.wait = WebDriverWait(self.browser, 5)
-        self.base_url = os.environ.get("BASE_URL", "http://127.0.0.1:8000")
+	def setUp(self):
+		options = webdriver.ChromeOptions()
+		if os.environ.get("HEADLESS", "1") == "1":
+			options.add_argument("--headless=new")
+		options.add_argument("--window-size=1280,900")
+		options.add_argument("--disable-dev-shm-usage")
+		if os.environ.get("CHROME_NO_SANDBOX") == "1":
+			options.add_argument("--no-sandbox")
+		if os.environ.get("CHROME_BINARY"):
+			options.binary_location = os.environ["CHROME_BINARY"]
+		service = (
+			Service(executable_path=os.environ["CHROMEDRIVER"])
+			if os.environ.get("CHROMEDRIVER")
+			else Service()
+		)
+		self.browser = webdriver.Chrome(service=service, options=options)
+		self.browser.set_page_load_timeout(10)
+		self.wait = WebDriverWait(self.browser, 5)
+		self.base_url = os.environ.get("BASE_URL", "http://127.0.0.1:8000")
 
-    def tearDown(self):
-        if hasattr(self, "browser"):
-            self.browser.quit()
+	def tearDown(self):
+		if hasattr(self, "browser"):
+			self.browser.quit()
 
-    def test_s1_initial_page(self):
-        self.browser.get(self.base_url)
+	def test_s1_initial_page(self):
+		self.browser.get(self.base_url)
 
-        heading = self.browser.find_element(By.TAG_NAME, "h1")
-        self.assertIn("Öğrenci Sorgulama", heading.text)
+		heading = self.browser.find_element(By.TAG_NAME, "h1")
+		self.assertIn("Öğrenci Sorgulama", heading.text)
 
-        self.browser.find_element(By.ID, "student-no")
-        self.browser.find_element(By.ID, "search-button")
+		self.browser.find_element(By.ID, "student-no")
+		self.browser.find_element(By.ID, "search-button")
 
-        message = self.browser.find_element(By.ID, "search-message")
-        self.assertEqual(message.text, "Öğrenci numarası giriniz.")
+		message = self.browser.find_element(By.ID, "search-message")
+		self.assertEqual(message.text, "Öğrenci numarası giriniz.")
 
-        self.assertEqual(self.browser.find_elements(By.ID, "student-result"), [])
-    
+		self.assertEqual(self.browser.find_elements(By.ID, "student-result"), [])
+	
+	def test_s2_search_existing_student(self):
+		self.browser.get(self.base_url)
+
+		self.browser.find_element(By.ID, "student-no").send_keys("20260001")
+		self.browser.find_element(By.ID, "search-button").click()
+
+		self.wait.until(
+			lambda browser: browser.find_elements(By.ID, "student-result")
+		)
+
+		self.assertEqual(
+			self.browser.find_element(By.ID, "result-full-name").text,
+			"Ada Deniz",
+		)
+		self.assertEqual(
+			self.browser.find_element(By.ID, "result-student-no").text,
+			"20260001",
+		)
+		self.assertEqual(
+			self.browser.find_element(By.ID, "search-message").text,
+			"Öğrenci bulundu.",
+		)
