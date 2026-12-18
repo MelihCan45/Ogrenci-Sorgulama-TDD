@@ -98,3 +98,38 @@ class StudentSearchFunctionalTests(unittest.TestCase):
 			self.browser.find_elements(By.ID, "student-result"),
 			[]
 		)
+
+	def test_s7_consecutive_queries(self):
+		self.browser.get(self.base_url)
+
+		def search(student_no):
+			box = self.browser.find_element(By.ID, "student-no")
+			box.clear()
+			box.send_keys(student_no)
+			self.browser.find_element(By.ID, "search-button").click()
+
+		def result_name():
+			found = self.browser.find_elements(By.ID, "result-full-name")
+			return found[0].text if found else None
+
+		search("20260001")
+		self.wait.until(lambda b: result_name() == "Ada Deniz")
+		self.assertEqual(
+			self.browser.find_element(By.ID, "result-student-no").text,
+			"20260001",
+		)
+
+		search("20260002")
+		self.wait.until(lambda b: result_name() == "Ege Kaya")
+		self.assertEqual(
+			self.browser.find_element(By.ID, "result-student-no").text,
+			"20260002",
+		)
+
+		search("99999999")
+		self.wait.until(lambda b: result_name() is None)
+		self.assertEqual(
+			self.browser.find_element(By.ID, "search-message").text,
+			"Öğrenci bulunamadı.",
+		)
+		self.assertEqual(self.browser.find_elements(By.ID, "student-result"), [])
