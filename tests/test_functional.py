@@ -9,9 +9,10 @@ import unittest
 
 import pytest
 from selenium import webdriver
+from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.chrome.service import Service
-from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
 
 
 @pytest.mark.browser
@@ -53,7 +54,7 @@ class StudentSearchFunctionalTests(unittest.TestCase):
 		self.assertEqual(message.text, "Öğrenci numarası giriniz.")
 
 		self.assertEqual(self.browser.find_elements(By.ID, "student-result"), [])
-	
+
 	def test_s2_search_existing_student(self):
 		self.browser.get(self.base_url)
 
@@ -80,23 +81,23 @@ class StudentSearchFunctionalTests(unittest.TestCase):
 	def test_s4_unknown_student(self):
 		self.browser.get(self.base_url)
 
-		self.browser.find_element(
-			By.ID, "student-no"
-		).send_keys("99999999")
+		self.browser.find_element(By.ID, "student-no").send_keys("99999999")
+		self.browser.find_element(By.ID, "search-button").click()
 
-		self.browser.find_element(
-			By.ID, "search-button"
-		).click()
+		def message_is_not_found(browser):
+			try:
+				return (
+					browser.find_element(By.ID, "search-message").text
+					== "Öğrenci bulunamadı."
+				)
+			except StaleElementReferenceException:
+				return False
 
-		self.wait.until(
-			lambda browser: browser.find_element(
-				By.ID, "search-message"
-			).text == "Öğrenci bulunamadı."
-		)
+		self.wait.until(message_is_not_found)
 
 		self.assertEqual(
 			self.browser.find_elements(By.ID, "student-result"),
-			[]
+			[],
 		)
 
 	def test_s7_consecutive_queries(self):
@@ -109,8 +110,15 @@ class StudentSearchFunctionalTests(unittest.TestCase):
 			self.browser.find_element(By.ID, "search-button").click()
 
 		def result_name():
-			found = self.browser.find_elements(By.ID, "result-full-name")
-			return found[0].text if found else None
+			for _ in range(3):
+				try:
+					found = self.browser.find_elements(By.ID, "result-full-name")
+					if not found:
+						return None
+					return found[0].text
+				except StaleElementReferenceException:
+					continue
+			return None
 
 		search("20260001")
 		self.wait.until(lambda b: result_name() == "Ada Deniz")
@@ -126,7 +134,7 @@ class StudentSearchFunctionalTests(unittest.TestCase):
 			"20260002",
 		)
 
-		search("99999999")
+		search("999999999")
 		self.wait.until(lambda b: result_name() is None)
 		self.assertEqual(
 			self.browser.find_element(By.ID, "search-message").text,
