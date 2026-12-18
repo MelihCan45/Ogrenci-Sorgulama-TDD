@@ -1,3 +1,4 @@
+
 from django.shortcuts import render
 
 from student_data import STUDENTS
@@ -8,10 +9,12 @@ def search(request):
     student_no = request.GET.get("student_no", "")
     student = find_student(STUDENTS, student_no)
 
-    if student:
+    if not student_no:
+        message = "Öğrenci numarası giriniz."
+    elif student:
         message = "Öğrenci bulundu."
     else:
-        message = "Öğrenci numarası giriniz."
+        message = "Öğrenci bulunamadı."
 
     return render(
         request,
