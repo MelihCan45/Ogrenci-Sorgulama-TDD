@@ -15,6 +15,7 @@ def find_student(students, student_no):
     Bu taslakta uygulama kodu bilinçli olarak tamamlanmamıştır.
     Önce beklenen davranışı tanımlayan bir test yazınız.
     """
+    student_no = student_no.strip()
     for student in students:
         if student["student_no"] == student_no:
             return student
