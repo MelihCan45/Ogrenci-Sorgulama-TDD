@@ -55,3 +55,6 @@ def test_s8_does_not_mutate_students_and_is_repeatable():
     assert missing_first is missing_second
     assert partial is None
     assert empty is None
+def test_s9_trims_whitespace_around_student_number():
+    result = find_student(STUDENTS, "  20260001  ")
+    assert result == {"student_no": "20260001", "full_name": "Ada Deniz"}
